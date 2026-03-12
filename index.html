@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Codeforces Profile Scraper</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Codeforces Profile Data Scraper</h1>
+        
+        <div class="input-section">
+            <div class="input-method">
+                <label>
+                    <input type="radio" name="inputMethod" value="manual" checked onchange="toggleInputMethod()">
+                    Manual Input
+                </label>
+                <label>
+                    <input type="radio" name="inputMethod" value="excel" onchange="toggleInputMethod()">
+                    Upload Excel File
+                </label>
+            </div>
+            
+            <div id="manualInput">
+                <label for="userIds">Enter Codeforces User IDs (one per line):</label>
+                <textarea id="userIds" rows="10" placeholder="aagneshalex&#10;tourist&#10;Benq"></textarea>
+            </div>
+            
+            <div id="excelInput" class="hidden">
+                <label for="excelFile">Upload Excel file with Codeforces data:</label>
+                <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)">
+                <div id="filePreview" class="file-preview hidden"></div>
+            </div>
+            
+            <button id="scrapeBtn" onclick="scrapeProfiles()">Process Data (Parallel)</button>
+        </div>
+
+        <div id="loading" class="loading hidden">
+            <div class="spinner"></div>
+            <p>Fetching data with parallel processing...</p>
+            <div class="batch-info">
+                <strong>⚡ Parallel Processing Active:</strong> Processing 5 users simultaneously for faster results
+            </div>
+            <div id="progressLog" class="progress-log"></div>
+        </div>
+
+        <div id="results" class="results hidden">
+            <h2>Results</h2>
+            <div id="status"></div>
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th>Codeforces ID</th>
+                        <th>Profile URL</th>
+                        <th>Current Rating</th>
+                        <th>Max Rating</th>
+                        <th>Rank</th>
+                        <th>Max Rank</th>
+                        <th>Contribution</th>
+                        <th>Last Online</th>
+                        <th>Last Contest</th>
+                        <th>Contest Date</th>
+                        <th>Rating Change</th>
+                        <th>Previous Rating</th>
+                        <th>Previous Date</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+            
+            <div class="export-section">
+                <h3>Export Options</h3>
+                <div class="column-selector">
+                    <div class="selector-header">
+                        <label>
+                            <input type="checkbox" id="selectAll" onchange="toggleAllColumns()" checked>
+                            Select All Columns
+                        </label>
+                    </div>
+                    <div class="column-grid">
+                        <label><input type="checkbox" name="exportColumn" value="handle" checked> Codeforces ID</label>
+                        <label><input type="checkbox" name="exportColumn" value="profileUrl" checked> Profile URL</label>
+                        <label><input type="checkbox" name="exportColumn" value="rating" checked> Current Rating</label>
+                        <label><input type="checkbox" name="exportColumn" value="maxRating" checked> Max Rating</label>
+                        <label><input type="checkbox" name="exportColumn" value="rank" checked> Rank</label>
+                        <label><input type="checkbox" name="exportColumn" value="maxRank" checked> Max Rank</label>
+                        <label><input type="checkbox" name="exportColumn" value="contribution" checked> Contribution</label>
+                        <label><input type="checkbox" name="exportColumn" value="lastOnline" checked> Last Online</label>
+                        <label><input type="checkbox" name="exportColumn" value="lastContest" checked> Last Contest</label>
+                        <label><input type="checkbox" name="exportColumn" value="lastContestDate" checked> Contest Date</label>
+                        <label><input type="checkbox" name="exportColumn" value="lastContestRating" checked> Contest Rating Change</label>
+                        <label><input type="checkbox" name="exportColumn" value="existingRating" checked> Previous Rating</label>
+                        <label><input type="checkbox" name="exportColumn" value="existingDate" checked> Previous Date</label>
+                        <label><input type="checkbox" name="exportColumn" value="overallRatingChange" checked> Overall Rating Change</label>
+                    </div>
+                </div>
+                <div class="export-buttons">
+                    <button id="exportBtn" onclick="exportToExcel()">Export Selected Columns to Excel</button>
+                    <button id="exportAllBtn" onclick="exportAllToExcel()">Export All Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
