@@ -290,7 +290,7 @@ async function fetchUserData(handle) {
         
         // If no contest data from rating API, try submissions API with retry
         if (lastContest.contestDate === 'Never' || lastContest.contestDate === 'Unknown' || lastContest.contestDate === 'Error') {
-            console.log(`Trying fallback method for ${handle}`);
+            console.log(`Trying submissions API fallback for ${handle}`);
             lastContest = await retryApiCall(() => fetchLastContestFromSubmissions(handle), 2, 1500);
         }
         
@@ -315,83 +315,6 @@ async function fetchUserData(handle) {
         // Network or other errors after all retries
         console.error(`Final error for ${handle} after retries:`, error);
         throw new Error('API_ERROR');
-    }
-}
-
-async function fetchLastContestFromSubmissions(handle) {
-    const fetchSubmissionData = async () => {
-        console.log(`Fetching submissions for ${handle} as fallback`);
-        const submissionsUrl = `https://codeforces.com/api/user.status?handle=${handle}&from=1&count=50`;
-        const response = await fetch(submissionsUrl);
-        
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-        
-        const data = await response.json();
-        
-        if (data.status !== 'OK') {
-            throw new Error(`API Error: ${data.comment || 'Unknown error'}`);
-        }
-        
-        if (!data.result || data.result.length === 0) {
-            return {
-                contestName: 'No submissions',
-                contestDate: 'Never',
-                ratingChange: 'N/A'
-            };
-        }
-        
-        // Find the most recent contest submission
-        const contestSubmissions = data.result.filter(submission => 
-            submission.contestId && submission.creationTimeSeconds
-        );
-        
-        if (contestSubmissions.length === 0) {
-            return {
-                contestName: 'No contest submissions',
-                contestDate: 'Never',
-                ratingChange: 'N/A'
-            };
-        }
-        
-        // Get the most recent contest submission
-        const lastSubmission = contestSubmissions[0]; // API returns in descending order
-        const submissionDate = new Date(lastSubmission.creationTimeSeconds * 1000);
-        
-        // Format date
-        const currentYear = new Date().getFullYear();
-        const submissionYear = submissionDate.getFullYear();
-        
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
-                       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        
-        const day = submissionDate.getDate();
-        const month = months[submissionDate.getMonth()];
-        
-        let formattedDate;
-        if (submissionYear === currentYear) {
-            formattedDate = `${day} ${month}`;
-        } else {
-            formattedDate = `${day} ${month} ${submissionYear}`;
-        }
-        
-        return {
-            contestName: `Contest ${lastSubmission.contestId}`,
-            contestDate: formattedDate,
-            ratingChange: 'Unknown'
-        };
-    };
-    
-    try {
-        return await fetchSubmissionData();
-    } catch (error) {
-        console.error(`Error fetching submissions for ${handle}:`, error);
-        return {
-            contestName: 'Error fetching',
-            contestDate: 'Error',
-            ratingChange: 'N/A'
-        };
     }
 }
 
@@ -438,21 +361,21 @@ async function fetchLastContest(handle) {
         const contestDate = new Date(lastContest.ratingUpdateTimeSeconds * 1000);
         console.log(`Contest date for ${handle}:`, contestDate);
         
-        // Format date as "21 Jan" or "21 Jan 2024" if not current year
+        // Format date as "25-Jan" or "25-Jan-2024" if not current year
         const currentYear = new Date().getFullYear();
         const contestYear = contestDate.getFullYear();
         
         const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
                        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         
-        const day = contestDate.getDate();
+        const day = contestDate.getDate().toString().padStart(2, '0');
         const month = months[contestDate.getMonth()];
         
         let formattedDate;
         if (contestYear === currentYear) {
-            formattedDate = `${day} ${month}`;
+            formattedDate = `${day}-${month}`;
         } else {
-            formattedDate = `${day} ${month} ${contestYear}`;
+            formattedDate = `${day}-${month}-${contestYear}`;
         }
         
         const result = {
@@ -680,4 +603,80 @@ function downloadCSV(csvContent, filename) {
 
 function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
+}
+async function fetchLastContestFromSubmissions(handle) {
+    const fetchSubmissionData = async () => {
+        console.log(`Fetching submissions for ${handle} as fallback`);
+        const submissionsUrl = `https://codeforces.com/api/user.status?handle=${handle}&from=1&count=50`;
+        const response = await fetch(submissionsUrl);
+        
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        
+        const data = await response.json();
+        
+        if (data.status !== 'OK') {
+            throw new Error(`API Error: ${data.comment || 'Unknown error'}`);
+        }
+        
+        if (!data.result || data.result.length === 0) {
+            return {
+                contestName: 'No submissions',
+                contestDate: 'Never',
+                ratingChange: 'N/A'
+            };
+        }
+        
+        // Find the most recent contest submission
+        const contestSubmissions = data.result.filter(submission => 
+            submission.contestId && submission.creationTimeSeconds
+        );
+        
+        if (contestSubmissions.length === 0) {
+            return {
+                contestName: 'No contest submissions',
+                contestDate: 'Never',
+                ratingChange: 'N/A'
+            };
+        }
+        
+        // Get the most recent contest submission
+        const lastSubmission = contestSubmissions[0]; // API returns in descending order
+        const submissionDate = new Date(lastSubmission.creationTimeSeconds * 1000);
+        
+        // Format date as "25-Jan" or "25-Jan-2024" if not current year
+        const currentYear = new Date().getFullYear();
+        const submissionYear = submissionDate.getFullYear();
+        
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
+                       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        
+        const day = submissionDate.getDate().toString().padStart(2, '0');
+        const month = months[submissionDate.getMonth()];
+        
+        let formattedDate;
+        if (submissionYear === currentYear) {
+            formattedDate = `${day}-${month}`;
+        } else {
+            formattedDate = `${day}-${month}-${submissionYear}`;
+        }
+        
+        return {
+            contestName: `Contest ${lastSubmission.contestId}`,
+            contestDate: formattedDate,
+            ratingChange: 'Unknown'
+        };
+    };
+    
+    try {
+        return await fetchSubmissionData();
+    } catch (error) {
+        console.error(`Error fetching submissions for ${handle}:`, error);
+        return {
+            contestName: 'Error fetching',
+            contestDate: 'Error',
+            ratingChange: 'N/A'
+        };
+    }
 }
